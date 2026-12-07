@@ -12,7 +12,7 @@
 
 ## Install
 
-Point your AI coding agent (Claude Code, Cursor, Antigravity, etc.) at this repository and ask:
+Point your AI coding agent (Claude Code, Grok Build , Antigravity, etc.) at this repository and ask:
 
 > *"Install the RustSight skill & MCP server from https://github.com/p4han/RustSight"*
 
