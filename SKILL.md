@@ -1,71 +1,106 @@
 ---
 name: rustsight
-description: Install, configure, and use the RustSight MCP server so AI coding agents can launch, see (PNG screenshots & GIF bursts), and control any native Windows GUI application (egui, iced, Dioxus, Tauri, Slint, Win32).
+description: Install, configure, and use the RustSight MCP server so AI coding agents can see (PNG screenshots & GIF bursts) and control any native Windows GUI application (Win32, WPF, WinUI, Tauri, egui, iced, Dioxus, Slint).
 ---
 
-# RustSight — Native GUI Vision & Control
+# RustSight — Native Windows GUI Vision & Control
 
-Use this skill when the user asks you to install RustSight from `https://github.com/p4han/RustSight` or when you need to visually inspect and interact with a native GUI application you are building.
+Windows only. Follow these steps literally when asked to install RustSight or when visually inspecting/controlling a Windows desktop app.
 
-## Installation (for AI Coding Agents)
+## Install & Verify
 
-When the user points you to `https://github.com/p4han/RustSight` and asks you to install it, run these steps:
+### 1. Check Rust toolchain (`cargo` + `rustc` 1.88+)
+Run:
+```powershell
+cargo --version
+rustc --version
+```
+If `cargo` or `rustc` is missing, or `rustc` is older than `1.88.0`:
+- **Ask the user for confirmation first** before installing or modifying their toolchain.
+- Once confirmed, install Rust via rustup on Windows:
+  ```powershell
+  winget install --id Rustlang.Rustup -e
+  ```
+  (Or download `rustup-init.exe` from `https://rustup.rs`.) If `rustc` is installed but `< 1.88`, run `rustup update stable`.
+- Ensure `%USERPROFILE%\.cargo\bin` is in `PATH` (or start a new shell) before continuing.
 
-1. **Install the `rustsight` binary** via Cargo:
-   ```powershell
-   cargo install --git https://github.com/p4han/RustSight rustsight
-   ```
-   Verify it is on `PATH`:
-   ```powershell
-   rustsight --version
-   ```
+### 2. Install `rustsight`
+Run:
+```powershell
+cargo install --git https://github.com/p4han/RustSight rustsight
+```
+Install this skill file into your client's skills folder if needed:
+- **Claude Code**: `~/.claude/skills/rustsight/SKILL.md`
+- **Cursor**: `~/.cursor/skills/rustsight/SKILL.md`
+- **Antigravity**: `~/.gemini/config/skills/rustsight/SKILL.md`
 
-2. **Install this skill** into your local skills directory (if applicable for your harness):
-   - Copy `SKILL.md` to your agent's skills folder as `rustsight/SKILL.md` (e.g., `~/.claude/skills/rustsight/SKILL.md`, `~/.cursor/skills/rustsight/SKILL.md`, or `~/.gemini/config/skills/rustsight/SKILL.md`).
+### 3. Register the MCP server
+Check whether `rustsight` is on `PATH` (`where.exe rustsight`). If not, use the resolved full path `C:\Users\<USER>\.cargo\bin\rustsight.exe` as the command.
 
-3. **Register the MCP server** for the user's client:
-   - **Claude Code**:
-     ```powershell
-     claude mcp add rustsight -- rustsight
-     ```
-   - **Cursor** (`.cursor/mcp.json` or `~/.cursor/mcp.json`):
-     ```json
-     {
-       "mcpServers": {
-         "rustsight": {
-           "command": "rustsight",
-           "args": []
-         }
-       }
-     }
-     ```
-   - **Antigravity** (`mcp_config.json`):
-     ```json
-     {
-       "mcpServers": {
-         "rustsight": {
-           "command": "rustsight",
-           "args": []
-         }
-       }
-     }
-     ```
-   *(If `rustsight` is not on `PATH`, use `%USERPROFILE%\.cargo\bin\rustsight.exe` as `"command"`.)*
+- **Claude Code**:
+  ```powershell
+  claude mcp add rustsight -- rustsight
+  ```
+  Fallback if not on `PATH`:
+  ```powershell
+  claude mcp add rustsight -- "$env:USERPROFILE\.cargo\bin\rustsight.exe"
+  ```
 
-   **Optional attach flags (disabled by default for privacy/safety):**
-   By default, RustSight only accesses windows it launched (including their child processes). To attach to already-running windows, pass `--allow-process <NAME>` (repeatable, case-insensitive, e.g. `"--allow-process", "notepad.exe"`) or `--allow-attach` (allows all visible windows) in `"args"`.
+- **Cursor** (`.cursor/mcp.json` or `~/.cursor/mcp.json`):
+  ```json
+  {
+    "mcpServers": {
+      "rustsight": {
+        "command": "rustsight",
+        "args": []
+      }
+    }
+  }
+  ```
+  Fallback: replace `"rustsight"` with `"C:\\Users\\<USER>\\.cargo\\bin\\rustsight.exe"`.
 
-## Usage Workflow
+- **Antigravity** (`~/.gemini/antigravity/mcp_config.json`):
+  ```json
+  {
+    "mcpServers": {
+      "rustsight": {
+        "command": "rustsight",
+        "args": []
+      }
+    }
+  }
+  ```
+  Fallback: replace `"rustsight"` with `"C:\\Users\\<USER>\\.cargo\\bin\\rustsight.exe"`.
 
-1. **Launch** the app under test: call `launch(path_or_cargo_dir, width?, height?, bin?, package?, release?, features?, all_features?)` — if given a Cargo project directory, RustSight runs `cargo build`, spawns the binary, and returns the `window_id` plus the first PNG screenshot.
-2. **Inspect & Interact** *(tip: try `get_ui_tree` / `find_element` / `click_element` first for semantic UI controls, and fall back to screenshot coordinates `click(x, y)` for custom-drawn or non-AccessKit UIs)*:
-   - `get_ui_tree(window_id?, max_depth?, max_nodes?)` / `find_element(name?, role?, automation_id?)` — inspect native UI Automation elements and coordinates.
-   - `click_element(...)` / `click(x, y, button?, double?)` — click by element selector or screenshot pixel coordinates.
-   - `hover(x, y)` / `focus()` / `resize_window(width, height)` — move cursor, focus window, or resize.
-   - `type_text(text)` / `press_key(key, modifiers?)` — type or send shortcuts.
-   - `scroll(x, y, dx?, dy?)` / `drag(from_x, from_y, to_x, to_y)` — scroll or drag.
-   - `capture_frames(duration_ms?, fps?)` — inspect animations (returns up to 12 PNGs + an animated GIF path).
-   - `wait_idle(timeout_ms?, threshold?)` — wait until frames stop changing (non-fatal on timeout).
-   - `get_logs(window_id?, tail?, clear?)` — read buffered stdout/stderr lines from the launched app.
-   Every action tool waits adaptively for the UI to settle and automatically returns a fresh PNG screenshot.
-3. **Iterate**: edit the GUI code, call `rebuild()` to kill, recompile, and relaunch while keeping the MCP session alive, and call `close()` when finished.
+*(Optional: by default RustSight only accesses windows it launched. To attach to existing windows, add `"--allow-process", "notepad.exe"` or `"--allow-attach"` to `"args"`.)*
+
+### 4. Run `rustsight doctor`
+Run:
+```powershell
+rustsight doctor
+```
+(Or `& "$env:USERPROFILE\.cargo\bin\rustsight.exe" doctor` if not on `PATH`.)
+Report every `[PASS]` / `[FAIL]` line to the user. If any check fails, apply its `Fix:` hint and re-run `rustsight doctor` until all checks pass.
+
+### 5. Reload MCP & Smoke Test
+1. Tell the user to **restart or reload MCP servers** in their client so the new `rustsight` server is loaded.
+2. After reload, run a smoke test by calling `list_windows()` (if `--allow-attach` / `--allow-process` is enabled) or `launch("examples/demo_egui")` (from a local clone of this repo) and verify you receive a `window_id` and PNG screenshot.
+
+## Troubleshooting
+
+- **MSVC build tools missing (`linker 'link.exe' not found`)**:
+  Install Visual Studio 2022 Build Tools with the C++ workload (ask user first if unattended):
+  ```powershell
+  winget install Microsoft.VisualStudio.2022.BuildTools --override "--wait --passive --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
+  ```
+  Then re-run `cargo install --git https://github.com/p4han/RustSight rustsight`.
+- **`rustsight` not found on `PATH`**:
+  Add `%USERPROFILE%\.cargo\bin` to the user `PATH` and open a new terminal, or use the full path `C:\Users\<USER>\.cargo\bin\rustsight.exe` in your MCP config.
+- **MCP tools do not appear after registration**:
+  The client has not reloaded its MCP config yet. Ask the user to reload MCP servers (or restart Claude Code / Cursor / Antigravity), then retry `list_windows()` or `launch`.
+
+## Usage Loop
+
+1. **Launch / Attach**: `launch(path_or_cargo_dir, width?, height?, ...)` builds (if Cargo project) and opens the app, or `list_windows()` finds an allowed running window.
+2. **Inspect & Act**: `get_ui_tree()` / `find_element()` / `click_element()` for native UI Automation controls, or `click(x, y)`, `hover(x, y)`, `type_text(text)`, `press_key(key, modifiers?)`, `scroll(x, y, dx?, dy?)`, `drag(from_x, from_y, to_x, to_y)`, `capture_frames()`, `wait_idle()`, `get_logs()`. Every action returns a fresh PNG screenshot.
+3. **Iterate**: edit code, call `rebuild()` to kill, recompile, and relaunch, and call `close()` when done.

@@ -6,25 +6,37 @@
   <a href="https://github.com/p4han/RustSight/actions/workflows/ci.yml"><img src="https://github.com/p4han/RustSight/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT" /></a>
   <a href="https://www.rust-lang.org"><img src="https://img.shields.io/badge/rust-1.88%2B-orange.svg" alt="Rust 1.88+" /></a>
+  <img src="https://img.shields.io/badge/platform-Windows%2010%2F11-0078D6.svg" alt="Platform: Windows 10/11" />
 </p>
 
-**A framework-agnostic Rust MCP server that lets AI coding agents see and control any native GUI app directly in chat.**
+> **Windows only** — RustSight requires Windows 10 (build 18362+) or Windows 11 (uses Windows Graphics Capture, UI Automation, and `SendInput`).
+
+**See and control any Windows desktop app from your AI coding agent.**
+
+RustSight is a Rust MCP server that lets AI agents inspect and drive any native Windows desktop application — **Win32, WPF, WinUI, Tauri, egui, iced, Dioxus, Slint, and more** — with screenshots, UI Automation trees, and mouse/keyboard input. For Rust GUI apps, it also provides a fast `cargo build`, launch, and `rebuild()` preview loop with compiler diagnostics returned directly in chat.
+
+## Demo
+
+<!-- TODO: Replace with recorded demo GIF (e.g., docs/demo.gif) showing: edit code -> rebuild() -> screenshot -> click() -->
+> *Demo GIF coming soon — showing the full agent loop (`edit` → `rebuild` → `screenshot` → `click`).*
 
 ## Install
 
-Point your AI coding agent (Claude Code, Grok Build , Antigravity, etc.) at this repository and ask:
+Point your AI coding agent (Claude Code, Cursor, Antigravity, etc.) at this repository and ask:
 
 > *"Install the RustSight skill & MCP server from https://github.com/p4han/RustSight"*
 
-Your agent will follow [SKILL.md](SKILL.md) to install the `rustsight` binary and register the MCP server automatically.
+Your agent will follow [SKILL.md](SKILL.md) to check your Rust toolchain, install `rustsight`, register the MCP server, and run `rustsight doctor`.
 
 Or install manually with Cargo:
 
 ```powershell
 cargo install --git https://github.com/p4han/RustSight rustsight
+rustsight --version
+rustsight doctor
 ```
 
-This installs the `rustsight` MCP server binary onto your Cargo `PATH` (`%USERPROFILE%\.cargo\bin\rustsight.exe`).
+This installs `rustsight.exe` onto your Cargo `PATH` (`%USERPROFILE%\.cargo\bin\rustsight.exe`).
 
 ## Quick Start
 
@@ -100,6 +112,8 @@ Add to your Antigravity MCP settings (`mcp_config.json`):
 
 ## CLI Flags
 
+- `doctor` — Subcommand that checks Windows version, DPI awareness, process elevation, Windows Graphics Capture support, `cargo` on `PATH`, and the MSVC toolchain.
+- `--version` — Print the `rustsight` version and exit.
 - `--settle-ms <MS>` (default: `120`) — Minimum wait time after input actions before checking for UI settle.
 - `--settle-max-ms <MS>` (default: `1000`) — Maximum total wait time for adaptive settle after input actions before capturing.
 - `--capture-dir <PATH>` — Directory for saving animated GIFs from `capture_frames` (defaults to OS temp dir).

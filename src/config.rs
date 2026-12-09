@@ -1,10 +1,18 @@
-use clap::Parser;
+use clap::{Parser, Subcommand};
 use std::path::PathBuf;
+
+#[derive(Debug, Clone, Subcommand)]
+pub enum Command {
+    /// Check Windows environment, capture support, DPI awareness, and build toolchain.
+    Doctor,
+}
 
 /// RustSight — Framework-agnostic MCP server for seeing and controlling native GUI apps.
 #[derive(Debug, Clone, Parser)]
 #[command(name = "rustsight", version, about)]
 pub struct Config {
+    #[command(subcommand)]
+    pub command: Option<Command>,
     /// Default settle delay (ms) after input actions before capturing a screenshot.
     #[arg(long, default_value_t = 120)]
     pub settle_ms: u64,
@@ -99,5 +107,20 @@ mod tests {
         assert_eq!(parsed.max_image_width, 0);
         assert!(parsed.allow_attach);
         assert_eq!(parsed.allow_process, vec!["notepad.exe", "calc.exe"]);
+    }
+
+    #[test]
+    fn doctor_subcommand_and_version_flag() {
+        let def = Config::try_parse_from(["rustsight"]).expect("default");
+        assert!(def.command.is_none());
+
+        let doc = Config::try_parse_from(["rustsight", "doctor"]).expect("doctor");
+        assert!(matches!(doc.command, Some(Command::Doctor)));
+
+        let ver = Config::try_parse_from(["rustsight", "--version"]);
+        assert!(matches!(
+            ver,
+            Err(e) if e.kind() == clap::error::ErrorKind::DisplayVersion
+        ));
     }
 }

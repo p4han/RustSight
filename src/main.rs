@@ -1,6 +1,7 @@
 mod backend;
 mod capture;
 mod config;
+mod doctor;
 mod error;
 mod input;
 mod process;
@@ -9,7 +10,7 @@ mod tools;
 mod ui_tree;
 
 use clap::Parser;
-use config::Config;
+use config::{Command, Config};
 use rmcp::ServiceExt;
 use server::RustSightServer;
 use tracing::{error, info};
@@ -18,6 +19,10 @@ use tracing_subscriber::EnvFilter;
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
     let config = Config::parse();
+
+    if matches!(config.command, Some(Command::Doctor)) {
+        return doctor::run_doctor();
+    }
 
     // MCP uses stdout for JSON-RPC messages; all logs MUST go to stderr.
     tracing_subscriber::fmt()
